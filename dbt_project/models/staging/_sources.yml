@@ -1,0 +1,17 @@
+version: 2
+
+sources:
+  - name: raw_marketplace
+    schema: raw
+    description: "Raw operational tables exported from the ServiceHub marketplace backend (synthetic demo dataset)."
+    tables:
+      - name: specialists
+        description: "Registered service professionals across city tiers and categories."
+      - name: cohort_assignments
+        description: "Raw experiment assignment logs including guest-to-registered duplicate assignments."
+      - name: tariff_purchases
+        description: "Subscription and tariff payment transactions in USD."
+      - name: orders
+        description: "Customer-to-specialist marketplace service orders and refunds."
+      - name: funnel_events
+        description: "14-day specialist onboarding funnel telemetry events."

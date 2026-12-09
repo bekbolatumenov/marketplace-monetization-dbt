@@ -1,0 +1,18 @@
+servicehub_marketplace:
+  target: "{{ env_var('DBT_TARGET', 'dev') }}"
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', 'data/marketplace.duckdb') }}"
+      threads: 4
+
+    # Optional GCP BigQuery Sandbox / Production target
+    # Usage: DBT_TARGET=bigquery GCP_PROJECT=your-project-id uv run dbt build --project-dir dbt_project --profiles-dir dbt_project
+    bigquery:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROJECT', 'servicehub-analytics-sandbox') }}"
+      dataset: "{{ env_var('BQ_DATASET', 'analytics') }}"
+      threads: 4
+      timeout_seconds: 300
+      location: US

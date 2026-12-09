@@ -1,0 +1,24 @@
+version: 2
+
+models:
+  - name: int_specialist_identity_map
+    description: "Narrow specialist identity map avoiding wide staging joins in downstream models."
+    columns:
+      - name: specialist_id
+        tests: [not_null, unique]
+
+  - name: int_clean_cohort_assignments
+    description: "Deduplicated experiment assignments resolving guest-to-registered session conflicts."
+    columns:
+      - name: assignment_id
+        tests: [not_null, unique]
+      - name: specialist_id
+        tests: [not_null]
+
+  - name: int_fraud_flags
+    description: "Rule-based anomaly detection identifying circular high-ticket fraud rings at specialist-month grain."
+    columns:
+      - name: specialist_id
+        tests: [not_null]
+      - name: is_fraud_flagged
+        tests: [not_null]

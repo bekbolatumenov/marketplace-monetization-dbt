@@ -1,0 +1,65 @@
+version: 2
+
+models:
+  - name: dim_specialists
+    description: "Specialist dimension table."
+    columns:
+      - name: specialist_id
+        tests: [not_null, unique]
+
+  - name: fct_tariff_purchases
+    description: "Completed tariff and subscription payments with deterministic row fingerprints."
+    columns:
+      - name: purchase_id
+        tests: [not_null, unique]
+      - name: specialist_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_specialists')
+                field: specialist_id
+      - name: payment_amount_usd
+        tests: [not_null]
+      - name: row_fingerprint
+        tests: [not_null]
+
+  - name: fct_experiment_pricing
+    description: "Pricing A/B experiment mart at specialist grain (14-day measurement window)."
+    columns:
+      - name: specialist_id
+        tests: [not_null, unique]
+      - name: variant
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["dynamic_control", "fix_a", "fix_b", "fix_c", "fix_d", "fix_e"]
+
+  - name: fct_experiment_autorenewal
+    description: "Auto-renewal A/B experiment mart at specialist grain (30d CR and 90d LTV)."
+    columns:
+      - name: specialist_id
+        tests: [not_null, unique]
+      - name: variant
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["autorenewal_on", "autorenewal_off"]
+
+  - name: mart_gmv_reconciliation
+    description: "Monthly GMV reconciliation separating organic growth from fraud ring inflation."
+    columns:
+      - name: order_month
+        tests: [not_null, unique]
+      - name: clean_gmv_usd
+        tests: [not_null]
+
+  - name: mart_paywall_funnel
+    description: "Period-over-period specialist activation funnel isolating paywall drop-offs."
+    columns:
+      - name: cohort_period
+        tests: [not_null, unique]
+      - name: overall_14d_activation_pct
+        tests: [not_null]

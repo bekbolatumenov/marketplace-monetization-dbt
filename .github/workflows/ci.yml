@@ -1,0 +1,37 @@
+name: CI — dbt Warehouse & Experimentation Suite
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --python 3.12
+
+      - name: Generate synthetic marketplace dataset
+        run: uv run python -X utf8 scripts/generate_marketplace_data.py
+
+      - name: Run dbt build (models + schema & singular tests)
+        run: uv run dbt build --project-dir dbt_project --profiles-dir dbt_project
+
+      - name: Verify row-level & hash parity
+        run: uv run python -X utf8 scripts/verify_parity.py
+
+      - name: Generate experiment & diagnostic report
+        run: uv run python -X utf8 analytics/run_experiments.py
+
+      - name: Run pytest suite
+        run: uv run pytest -v

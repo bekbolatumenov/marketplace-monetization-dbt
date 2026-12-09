@@ -1,0 +1,66 @@
+version: 2
+
+models:
+  - name: stg_specialists
+    description: "Cleaned staging view of registered specialists."
+    columns:
+      - name: specialist_id
+        tests: [not_null, unique]
+      - name: city_tier
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["tier_1_metro", "tier_2_regional", "tier_3_local"]
+
+  - name: stg_cohort_assignments
+    description: "Raw A/B test cohort assignments prior to duplicate resolution."
+    columns:
+      - name: assignment_id
+        tests: [not_null, unique]
+      - name: experiment_id
+        tests: [not_null]
+      - name: specialist_id
+        tests: [not_null]
+      - name: variant
+        tests: [not_null]
+
+  - name: stg_tariff_purchases
+    description: "Staging view of tariff and subscription payment attempts."
+    columns:
+      - name: purchase_id
+        tests: [not_null, unique]
+      - name: specialist_id
+        tests: [not_null]
+      - name: status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["completed", "failed", "refunded"]
+
+  - name: stg_orders
+    description: "Staging view of service orders."
+    columns:
+      - name: order_id
+        tests: [not_null, unique]
+      - name: specialist_id
+        tests: [not_null]
+      - name: order_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["completed", "refunded"]
+
+  - name: stg_funnel_events
+    description: "Staging view of specialist onboarding funnel steps."
+    columns:
+      - name: event_id
+        tests: [not_null, unique]
+      - name: step_name
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["registered", "profile_completed", "paywall_viewed", "tariff_purchased"]

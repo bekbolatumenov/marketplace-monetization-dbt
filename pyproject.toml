@@ -1,0 +1,22 @@
+[project]
+name = "marketplace-monetization-dbt"
+version = "0.1.0"
+description = "Synthetic two-sided marketplace data warehouse (dbt + DuckDB/BigQuery), A/B experimentation stats engine, and billing anti-fraud reconciliation"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+license = { text = "MIT" }
+authors = [
+  { name = "Bekbolat Umenov", email = "bekbolat.umenov@gmail.com" },
+]
+dependencies = [
+  "dbt-duckdb>=1.9.0",
+  "duckdb>=1.1.0",
+  "numpy>=2.0.0",
+  "pandas>=2.2.0",
+  "pytest>=8.0.0",
+  "scipy>=1.14.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
