@@ -1,6 +1,6 @@
 # Marketplace Monetization Analytics & dbt Warehouse
 
-An end-to-end **Product Analytics & Analytics Engineering** portfolio project built around a synthetic two-sided services marketplace (**ServiceHub**, 30K+ specialists). It demonstrates how monetization A/B experimentation, billing anti-fraud reconciliation, and paywall funnel diagnostics rest on a tested, parity-verified **dbt + DuckDB / BigQuery** warehouse.
+An end-to-end **Product Analytics & Analytics Engineering** portfolio project built around a synthetic two-sided services marketplace (**ServiceHub**, 30K+ specialists). It demonstrates how monetization A/B experimentation, billing anti-fraud reconciliation, and paywall funnel diagnostics rest on a tested, parity-verified **dbt + DuckDB** warehouse (with BigQuery-compatible SQL macros).
 
 > *All data, users, and USD figures are 100% synthetic (`seed=42`) and demonstrate reusable experimentation and data engineering patterns.*
 
@@ -10,7 +10,7 @@ An end-to-end **Product Analytics & Analytics Engineering** portfolio project bu
 
 ```mermaid
 flowchart LR
-    RAW["raw.* (DuckDB / BigQuery)\nspecialists, cohorts, purchases,\norders, funnel_events"] --> STG["staging (views)\nTyped & standardized"]
+    RAW["raw.* (DuckDB / BigQuery schema)\nspecialists, cohorts, purchases,\norders, funnel_events"] --> STG["staging (views)\nTyped & standardized"]
     STG --> INT["intermediate (tables)\nint_specialist_identity_map\nint_clean_cohort_assignments\nint_fraud_flags"]
     INT --> MARTS["marts (tables)\nfct_tariff_purchases\nfct_experiment_pricing\nfct_experiment_autorenewal\nmart_gmv_reconciliation\nmart_paywall_funnel"]
     MARTS --> PARITY["scripts/verify_parity.py\nEXCEPT + row-hash validation"]
@@ -27,7 +27,7 @@ flowchart LR
    - Resolves ~4% conflicting guest-to-registered A/B cohort duplicates deterministically in `int_clean_cohort_assignments`.
    - Identifies circular high-velocity fraud rings inflating reported MoM GMV growth (`int_fraud_flags` & `mart_gmv_reconciliation`).
    - Validates exact row-level & hash parity between raw completed transactions and marts (`scripts/verify_parity.py` + dbt singular tests).
-4. **Cloud-Ready Dual Target (DuckDB Local + BigQuery Sandbox):** Runs locally in seconds via DuckDB with zero cloud costs, while all dbt macros (`safe_divide`, `row_hash`, `add_days`) and `profiles.yml` include native **Google BigQuery** support.
+4. **Dual-Dialect SQL Macros (DuckDB Tested + BigQuery-Compatible Target):** Runs end-to-end locally in seconds via DuckDB (exercised in CI with `dbt-duckdb`), while all dbt macros (`safe_divide`, `row_hash`, `add_days`) and `profiles.yml` include BigQuery-compatible branches (optional, not exercised in CI).
 
 ---
 
@@ -36,7 +36,7 @@ flowchart LR
 | Module | Key Metric | Observed Outcome |
 |---|---|---|
 | **Pricing Architecture A/B** (`n = 24,000`) | 14-day ARPU lift vs. dynamic control | **+39.5% to +59.9%** across 5 fixed tiers (Holm-adj. *p* < 0.001; `fix_a` wins volume at 11.86% CR vs. 5.71% for `fix_e`) |
-| **Auto-Renewal Default A/B** (`n = 30,000`) | 30d CR vs. 90d ARPU trade-off | Disabling raises 30d CR **+2.54 pp** (*p* < 0.0001) but cuts 90d ARPU **−5.92%** ($5.17 → $4.86, *p* = 0.0120) → keep ON |
+| **Auto-Renewal Default A/B** (`n = 30,000`) | 30d CR vs. 90d ARPU trade-off | Disabling (`ON → OFF`) raises 30d CR **+2.54 pp** (*p* < 0.0001) but cuts 90d ARPU **−5.92%** ($5.17 → $4.86, *p* = 0.0120; recurring rev −77.0%) → keep ON |
 | **Billing Anti-Fraud** (`mart_gmv_reconciliation`) | Month 2 MoM GMV growth | **+34.69% reported → +3.20% clean** after isolating 35 accounts / 976 circular orders ($393.6K) |
 | **Paywall Funnel Diagnostics** (`mart_paywall_funnel`) | 14-day activation drop | **25.28% → 14.81% (−10.47 pp)**; isolated **−17.27 pp** step drop at `paywall_viewed → tariff_purchased` |
 
@@ -68,9 +68,9 @@ uv run pytest -v
 
 ---
 
-## Deploying to Google BigQuery Sandbox (Optional)
+## BigQuery Target Configuration (Optional / Untested in CI)
 
-All dbt models and macros (`safe_divide`, `row_hash`, `add_days`) support BigQuery (`dbt-bigquery`):
+All dbt models and cross-dialect macros (`safe_divide`, `row_hash`, `add_days`) include BigQuery-compatible branches in `profiles.yml` (untested in CI; requires installing `dbt-bigquery` and loading seed tables into your GCP project):
 
 ```bash
 export DBT_TARGET=bigquery

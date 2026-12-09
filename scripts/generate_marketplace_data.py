@@ -121,6 +121,7 @@ def generate_data(db_path: Path = DEFAULT_DB_PATH) -> dict[str, int]:
     purchase_id = 1
 
     # 3A. Auto-renewal 90-day purchases (May - Sep 2026)
+    rec_rng = np.random.default_rng(1042)
     for row in ar_canonical.itertuples(index=False):
         if row.variant == "autorenewal_on":
             bought_30d = rng.random() < 0.236
@@ -164,7 +165,7 @@ def generate_data(db_path: Path = DEFAULT_DB_PATH) -> dict[str, int]:
                         "tariff_tier": "standard_7d" if plan_days == 7 else "standard_30d",
                         "payment_amount_usd": price,
                         "bonus_amount_usd": 0.0,
-                        "is_recurring": row.variant == "autorenewal_on",
+                        "is_recurring": True if row.variant == "autorenewal_on" else bool(rec_rng.random() < 0.35),
                         "status": "completed",
                     }
                 )
@@ -182,7 +183,7 @@ def generate_data(db_path: Path = DEFAULT_DB_PATH) -> dict[str, int]:
                             "tariff_tier": "standard_7d" if plan_days == 7 else "standard_30d",
                             "payment_amount_usd": price,
                             "bonus_amount_usd": 0.0,
-                            "is_recurring": row.variant == "autorenewal_on",
+                            "is_recurring": True if row.variant == "autorenewal_on" else bool(rec_rng.random() < 0.35),
                             "status": "completed",
                         }
                     )

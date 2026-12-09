@@ -91,6 +91,9 @@ def run_all_analyses(db_path: Path = DEFAULT_DB_PATH, report_path: Path = DEFAUL
     total_drop_pp = float(p2["overall_14d_activation_pct"] - p1["overall_14d_activation_pct"])
     paywall_step_drop_pp = float(p2["cr_paywall_to_purchase_pct"] - p1["cr_paywall_to_purchase_pct"])
 
+    def fmt_p(p: float) -> str:
+        return "< 0.0001" if p < 0.0001 else f"= {p:.4f}"
+
     # Format report
     lines = [
         "# ServiceHub Marketplace Analytics — Experiment & Diagnostic Summary",
@@ -98,7 +101,7 @@ def run_all_analyses(db_path: Path = DEFAULT_DB_PATH, report_path: Path = DEFAUL
         "Generated automatically from `data/marketplace.duckdb` (`marts.*`).",
         "",
         "## 1. Pricing Architecture A/B Test (`exp_pricing_fixed_vs_dynamic`)",
-        f"- **Sample size:** {len(pricing_df):,} specialists | **SRM Check:** chi²={pricing_srm.chi2_stat:.2f}, *p*={pricing_srm.p_value:.4f} ({'PASS' if pricing_srm.passed else 'FAIL'})",
+        f"- **Sample size:** {len(pricing_df):,} specialists | **SRM Check:** chi²={pricing_srm.chi2_stat:.2f}, *p*={pricing_srm.p_value:.4f} ({'PASS' if pricing_srm.passed else 'FAIL'}, α = 0.01)",
         f"- **Control (`dynamic_control`):** CR={ctrl_cr*100:.2f}%, 14d ARPU=${ctrl_arpu:.2f}",
         "",
         "| Variant | N | 14d CR | 14d ARPU | ARPPU | ARPU Lift vs Control | 95% Bootstrap CI | Holm-adj *p* |",
@@ -117,10 +120,10 @@ def run_all_analyses(db_path: Path = DEFAULT_DB_PATH, report_path: Path = DEFAUL
             f"**Decision:** All 5 fixed pricing tiers outperform dynamic pricing by **+{min_lift:.1f}% to +{max_lift:.1f}% ARPU** (Holm-adjusted *p* < 0.001). Because doubling tier price cuts conversion roughly in half while leaving total ARPU flat, recommend rolling out `fix_a` to maximize active paying specialist liquidity.",
             "",
             "## 2. Auto-Renewal Default A/B Test (`exp_autorenewal_default`)",
-            f"- **Sample size:** {len(ar_df):,} specialists ({len(ar_on):,} ON vs {len(ar_off):,} OFF) | **SRM Check:** chi²={ar_srm.chi2_stat:.2f}, *p*={ar_srm.p_value:.4f} ({'PASS' if ar_srm.passed else 'FAIL'})",
-            f"- **30-day Conversion (`OFF vs ON`):** {ar_cr_30['rate_a']*100:.2f}% → {ar_cr_30['rate_b']*100:.2f}% (**{ar_cr_30['diff_pp']:+.2f} pp**, *p*={ar_cr_30['p_value']:.4f})",
-            f"- **90-day Tariff ARPU (`OFF vs ON`):** ${ar_rev_90['mean_control']:.2f} → ${ar_rev_90['mean_treatment']:.2f} (**{ar_rev_90['rel_lift_pct']:+.2f}%**, 95% CI [{ar_ci_lo:+.2f}%, {ar_ci_hi:+.2f}%], Welch *t*={ar_rev_90['t_stat']:.2f}, *p*={ar_rev_90['p_value']:.4f})",
-            f"- **90-day Recurring Revenue / User:** ${ar_rec_90['mean_control']:.2f} → ${ar_rec_90['mean_treatment']:.2f} (**{ar_rec_90['rel_lift_pct']:+.1f}%**)",
+            f"- **Sample size:** {len(ar_df):,} specialists ({len(ar_on):,} ON vs {len(ar_off):,} OFF) | **SRM Check:** chi²={ar_srm.chi2_stat:.2f}, *p*={ar_srm.p_value:.4f} ({'PASS' if ar_srm.passed else 'FAIL'}, α = 0.01)",
+            f"- **30-day Conversion (`ON → OFF`):** {ar_cr_30['rate_a']*100:.2f}% → {ar_cr_30['rate_b']*100:.2f}% (**{ar_cr_30['diff_pp']:+.2f} pp**, *p* {fmt_p(ar_cr_30['p_value'])})",
+            f"- **90-day Tariff ARPU (`ON → OFF`):** ${ar_rev_90['mean_control']:.2f} → ${ar_rev_90['mean_treatment']:.2f} (**{ar_rev_90['rel_lift_pct']:+.2f}%**, 95% CI [{ar_ci_lo:+.2f}%, {ar_ci_hi:+.2f}%], Welch *t*={ar_rev_90['t_stat']:.2f}, *p* {fmt_p(ar_rev_90['p_value'])})",
+            f"- **90-day Recurring Revenue / User (`ON → OFF`):** ${ar_rec_90['mean_control']:.2f} → ${ar_rec_90['mean_treatment']:.2f} (**{ar_rec_90['rel_lift_pct']:+.1f}%**)",
             "",
             "**Decision:** Keep default auto-renewal **ON** — disabling it wins short-term 30-day conversion but destroys 90-day LTV via lower recurring renewals.",
             "",
